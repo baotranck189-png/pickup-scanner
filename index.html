@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pickup Scanner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f0f;color:#f0f0f0;min-height:100vh}
+#app{max-width:480px;margin:0 auto;padding-bottom:2rem}
+.hide{display:none!important}
+
+#login{padding:3rem 1.25rem;text-align:center}
+.logo h1{font-size:26px;font-weight:700;color:#fff;margin-bottom:6px}
+.logo p{font-size:14px;color:#666;margin-bottom:2.5rem}
+.card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:16px;padding:1.5rem;text-align:left}
+.lbl{font-size:12px;color:#666;display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+input.field{width:100%;padding:14px;background:#111;border:1px solid #333;border-radius:10px;color:#fff;font-size:16px;margin-bottom:16px;outline:none;display:block}
+input.field:focus{border-color:#1D9E75}
+.btn{width:100%;padding:14px;background:#1D9E75;color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;display:block;text-align:center}
+.btn:active{opacity:.85}
+
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:1rem;border-bottom:1px solid #222}
+.hdr h2{font-size:16px;font-weight:700;color:#fff}
+.pill{font-size:13px;color:#aaa;background:#1a1a1a;padding:5px 12px;border-radius:20px;border:1px solid #2a2a2a}
+.ibtn{background:none;border:none;cursor:pointer;color:#555;font-size:20px;padding:4px}
+
+.body{padding:.875rem 1rem 0}
+
+.sbar{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:#1a1a1a;border:1px solid #2a2a2a;border-radius:10px;margin-bottom:.875rem;font-size:13px;color:#777}
+.dot{width:8px;height:8px;border-radius:50%;background:#1D9E75;display:inline-block;margin-right:7px}
+.dot.loading{background:#f90;animation:bl 1s infinite}
+.dot.error{background:#e44}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.3}}
+.rbtn{background:none;border:none;cursor:pointer;color:#555;font-size:13px}
+
+.tabs{display:flex;border-bottom:1px solid #222;margin-bottom:.875rem}
+.tab{flex:1;padding:10px 0;font-size:14px;font-weight:600;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;color:#555}
+.tab.on{color:#1D9E75;border-bottom-color:#1D9E75}
+
+.scard{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:14px;padding:1.25rem;margin-bottom:.875rem}
+.scard h3{font-size:13px;color:#666;margin-bottom:12px}
+#vcont{position:relative;width:100%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#000;margin-bottom:12px}
+#vcont video{width:100%;height:100%;object-fit:cover;display:block}
+.scanline{position:absolute;left:0;right:0;height:2px;background:#1D9E75;animation:sv 2s linear infinite}
+@keyframes sv{0%{top:0}100%{top:100%}}
+.corner{position:absolute;width:20px;height:20px}
+.tl{top:8px;left:8px;border-top:2px solid #1D9E75;border-left:2px solid #1D9E75}
+.tr{top:8px;right:8px;border-top:2px solid #1D9E75;border-right:2px solid #1D9E75}
+.bl{bottom:8px;left:8px;border-bottom:2px solid #1D9E75;border-left:2px solid #1D9E75}
+.br{bottom:8px;right:8px;border-bottom:2px solid #1D9E75;border-right:2px solid #1D9E75}
+.cambtn{width:100%;padding:13px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;border:2px solid #1D9E75;color:#1D9E75;background:transparent}
+.cambtn.on{background:#1D9E75;color:#fff}
+.mrow{display:flex;gap:8px;margin-top:10px}
+.mrow input{flex:1;padding:12px;background:#111;border:1px solid #333;border-radius:10px;color:#fff;font-size:14px;outline:none}
+.mrow input:focus{border-color:#1D9E75}
+.mrow button{padding:0 16px;font-size:14px;cursor:pointer;background:#222;border:1px solid #333;border-radius:10px;color:#ccc;font-weight:600;white-space:nowrap}
+
+#toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:13px 20px;border-radius:12px;font-size:15px;font-weight:700;text-align:center;z-index:9999;min-width:240px;max-width:320px}
+#toast.ok{background:#1D9E75;color:#fff}
+#toast.fail{background:#c0392b;color:#fff}
+#toast.warn{background:#e67e22;color:#fff}
+#toast.info{background:#2a2a2a;color:#aaa;border:1px solid #333}
+
+.lhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.lhdr span{font-size:13px;color:#666}
+.badge{background:#1D9E75;color:#fff;font-size:12px;font-weight:700;padding:3px 11px;border-radius:20px}
+.badge.z{background:#222;color:#555}
+#plist{list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:1rem}
+#plist li{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:10px;padding:10px 13px;display:flex;align-items:center;justify-content:space-between}
+.lcode{font-family:monospace;font-size:14px;font-weight:700;color:#fff}
+.ltime{font-size:11px;color:#555;margin-top:3px}
+.xbtn{background:none;border:none;color:#444;cursor:pointer;font-size:26px;line-height:1;padding:0 2px}
+.empty{text-align:center;padding:3rem 1rem;color:#444;font-size:14px}
+.cpbtn{width:100%;padding:14px;background:#1D9E75;color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.clrbtn{width:100%;padding:10px;background:none;border:1px solid #2a2a2a;border-radius:10px;font-size:13px;color:#555;cursor:pointer;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="toast" class="hide"></div>
+
+  <!-- LOGIN -->
+  <div id="login">
+    <div class="logo">
+      <h1>🚚 Pickup Scanner</h1>
+      <p>AHM — Hệ thống quét đơn hàng</p>
+    </div>
+    <div class="card">
+      <span class="lbl">Tên tài xế</span>
+      <input class="field" type="text" id="f-name" placeholder="Nhập tên của bạn..." autocomplete="off" />
+      <span class="lbl">Mã PIN</span>
+      <input class="field" type="tel" id="f-pin" placeholder="8888" maxlength="6" />
+      <button class="btn" id="login-btn">Đăng nhập →</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main" class="hide">
+    <div class="hdr">
+      <h2>🚚 Pickup Scanner</h2>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="pill" id="dpill">–</span>
+        <button class="ibtn" id="logout-btn">⏏</button>
+      </div>
+    </div>
+    <div class="body">
+      <div class="sbar">
+        <div>
+          <span class="dot loading" id="sdot"></span>
+          <span id="stxt">Đang tải dữ liệu...</span>
+        </div>
+        <button class="rbtn" id="refresh-btn">↻ Làm mới</button>
+      </div>
+      <div class="tabs">
+        <button class="tab on" id="t1">📷 Scan</button>
+        <button class="tab" id="t2">📋 Đã pick <span id="tabn"></span></button>
+      </div>
+
+      <div id="p-scan">
+        <div class="scard">
+          <h3>Quét QR / Barcode</h3>
+          <div id="vcont" class="hide">
+            <video id="vid" autoplay playsinline muted></video>
+            <div class="scanline"></div>
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+          </div>
+          <button class="cambtn" id="cam-btn">📷 Mở camera scan</button>
+          <div class="mrow">
+            <input type="text" id="m-inp" placeholder="Nhập tracking number..." autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" />
+            <button id="m-btn">Kiểm tra</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="p-list" class="hide">
+        <div class="lhdr">
+          <span>Đơn có thể pickup</span>
+          <span class="badge z" id="cbadge">0</span>
+        </div>
+        <ul id="plist"></ul>
+        <div class="empty" id="emp">📭 Chưa có đơn nào</div>
+        <button class="cpbtn hide" id="cp-btn">📋 Copy tất cả gửi nhân viên</button>
+        <button class="clrbtn hide" id="clr-btn">Xoá danh sách</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var SURL = 'https://script.google.com/macros/s/AKfycbxNA-hIe7hF44ZnBuAySZUgip1OJIPCpWeoWjKAl6Dw-Sqi7z4X5O5UOdZcpyKCzjXHYA/exec';
+var PIN  = '8888';
+
+var tset = new Set();
+var picked = [];
+var camOn = false, vstream = null, sloop = null, jsqrReady = false;
+var lastCode = '', lastAt = 0;
+
+// ---- TOAST ----
+function toast(msg, type, ms) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = type;
+  t.style.display = 'block';
+  clearTimeout(t._t);
+  t._t = setTimeout(function(){ t.style.display = 'none'; }, ms || 2500);
+}
+
+// ---- LOGIN ----
+document.getElementById('login-btn').addEventListener('click', function(){
+  var name = document.getElementById('f-name').value.trim();
+  var pin  = document.getElementById('f-pin').value.trim();
+  if (!name) { toast('Vui lòng nhập tên!', 'fail'); return; }
+  if (pin !== PIN) { toast('Sai mã PIN!', 'fail'); return; }
+  document.getElementById('dpill').textContent = name;
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('main').style.display  = 'block';
+  loadData();
+});
+
+document.getElementById('f-pin').addEventListener('keyup', function(e){
+  if (e.keyCode === 13) document.getElementById('login-btn').click();
+});
+
+// ---- LOGOUT ----
+document.getElementById('logout-btn').addEventListener('click', function(){
+  stopCam(); picked = []; renderList();
+  document.getElementById('main').style.display  = 'none';
+  document.getElementById('login').style.display = 'block';
+  document.getElementById('f-pin').value = '';
+});
+
+// ---- LOAD DATA ----
+function loadData() {
+  var dot = document.getElementById('sdot');
+  var txt = document.getElementById('stxt');
+  dot.className = 'dot loading';
+  txt.textContent = 'Đang tải dữ liệu...';
+  fetch(SURL + '?t=' + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      var arr = j.trackings || [];
+      tset = new Set(arr.map(function(v){ return String(v).trim().toUpperCase(); }));
+      dot.className = 'dot';
+      txt.textContent = tset.size + ' đơn · ' + new Date().toLocaleTimeString('vi-VN');
+    })
+    .catch(function(){
+      dot.className = 'dot error';
+      txt.textContent = 'Lỗi tải dữ liệu — thử lại';
+    });
+}
+
+document.getElementById('refresh-btn').addEventListener('click', loadData);
+
+// ---- CHECK CODE ----
+function checkCode(raw) {
+  var code = String(raw).trim();
+  if (!code) return;
+  for (var i = 0; i < picked.length; i++) {
+    if (picked[i].code.toUpperCase() === code.toUpperCase()) {
+      toast('⚠️ Đã scan đơn này rồi!', 'warn', 1800); return;
+    }
+  }
+  if (tset.size === 0) { toast('Chưa có dữ liệu, đang tải...', 'info'); loadData(); return; }
+  if (tset.has(code.toUpperCase())) {
+    picked.push({ code: code, time: new Date().toLocaleTimeString('vi-VN') });
+    renderList();
+    toast('✅ OK — Có thể pickup!', 'ok', 2200);
+  } else {
+    toast('❌ Không có trong hệ thống — Trả shop!', 'fail', 3000);
+  }
+}
+
+// ---- MANUAL ----
+document.getElementById('m-btn').addEventListener('click', function(){
+  var v = document.getElementById('m-inp').value.trim();
+  if (!v) return;
+  checkCode(v);
+  document.getElementById('m-inp').value = '';
+});
+document.getElementById('m-inp').addEventListener('keyup', function(e){
+  if (e.keyCode === 13) document.getElementById('m-btn').click();
+});
+
+// ---- RENDER LIST ----
+function renderList() {
+  var n = picked.length;
+  var badge = document.getElementById('cbadge');
+  badge.textContent = n;
+  badge.className = 'badge' + (n === 0 ? ' z' : '');
+  document.getElementById('tabn').textContent = n > 0 ? '(' + n + ')' : '';
+  var emp  = document.getElementById('emp');
+  var bcp  = document.getElementById('cp-btn');
+  var bclr = document.getElementById('clr-btn');
+  var list = document.getElementById('plist');
+  if (n === 0) {
+    list.innerHTML = ''; emp.style.display = 'block';
+    bcp.style.display = 'none'; bclr.style.display = 'none'; return;
+  }
+  emp.style.display = 'none'; bcp.style.display = 'block'; bclr.style.display = 'block';
+  list.innerHTML = picked.map(function(p, i){
+    return '<li><div><div class="lcode">'+p.code+'</div><div class="ltime">'+p.time+'</div></div>'+
+           '<button class="xbtn" data-i="'+i+'">×</button></li>';
+  }).join('');
+}
+
+document.getElementById('plist').addEventListener('click', function(e){
+  var btn = e.target.closest('.xbtn');
+  if (btn) { picked.splice(+btn.dataset.i, 1); renderList(); }
+});
+
+// ---- COPY ----
+document.getElementById('cp-btn').addEventListener('click', function(){
+  var driver = document.getElementById('dpill').textContent;
+  var lines  = picked.map(function(p){ return p.code; }).join('\n');
+  var text   = 'Tài xế: '+driver+'\nThời gian: '+new Date().toLocaleString('vi-VN')+'\nSố đơn: '+picked.length+'\n---\n'+lines;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ toast('✅ Đã copy '+picked.length+' tracking!','ok'); });
+  } else {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); toast('✅ Đã copy '+picked.length+' tracking!','ok'); } catch(e){}
+    document.body.removeChild(ta);
+  }
+});
+
+// ---- CLEAR ----
+document.getElementById('clr-btn').addEventListener('click', function(){
+  if (!picked.length) return;
+  if (confirm('Xoá '+picked.length+' đơn?')){ picked = []; renderList(); toast('Đã xoá','info'); }
+});
+
+// ---- TABS ----
+document.getElementById('t1').addEventListener('click', function(){ goTab('scan'); });
+document.getElementById('t2').addEventListener('click', function(){ goTab('list'); });
+function goTab(tab) {
+  document.getElementById('t1').className = 'tab' + (tab==='scan'?' on':'');
+  document.getElementById('t2').className = 'tab' + (tab==='list'?' on':'');
+  document.getElementById('p-scan').style.display = tab==='scan' ? 'block' : 'none';
+  document.getElementById('p-list').style.display = tab==='list' ? 'block' : 'none';
+}
+
+// ---- CAMERA ----
+document.getElementById('cam-btn').addEventListener('click', function(){ toggleCam(); });
+
+function toggleCam() {
+  if (camOn) { stopCam(); return; }
+  if (!jsqrReady) {
+    toast('Đang tải thư viện scan...', 'info', 2000);
+    loadJsQR(function(){ openCam(); });
+  } else {
+    openCam();
+  }
+}
+
+function loadJsQR(cb) {
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+  s.onload = function(){ jsqrReady = true; cb(); };
+  s.onerror = function(){ toast('Không tải được thư viện scan','fail'); };
+  document.head.appendChild(s);
+}
+
+function openCam() {
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal:'environment' }, width:{ ideal:1280 } } })
+    .then(function(s){
+      vstream = s;
+      var vid = document.getElementById('vid');
+      vid.srcObject = s;
+      vid.play().then(function(){
+        document.getElementById('vcont').style.display = 'block';
+        var b = document.getElementById('cam-btn');
+        b.textContent = '⏹ Dừng camera'; b.classList.add('on');
+        camOn = true; startScan();
+      });
+    })
+    .catch(function(){ toast('Không thể mở camera — dùng nhập tay','fail',3500); });
+}
+
+function stopCam() {
+  if (vstream) { vstream.getTracks().forEach(function(t){ t.stop(); }); vstream = null; }
+  if (sloop)   { clearInterval(sloop); sloop = null; }
+  document.getElementById('vcont').style.display = 'none';
+  var b = document.getElementById('cam-btn');
+  b.textContent = '📷 Mở camera scan'; b.classList.remove('on');
+  camOn = false;
+}
+
+function startScan() {
+  var vid = document.getElementById('vid');
+  var cvs = document.createElement('canvas');
+  var ctx = cvs.getContext('2d');
+  sloop = setInterval(function(){
+    if (vid.readyState !== vid.HAVE_ENOUGH_DATA) return;
+    cvs.width = vid.videoWidth; cvs.height = vid.videoHeight;
+    ctx.drawImage(vid, 0, 0);
+    var img = ctx.getImageData(0, 0, cvs.width, cvs.height);
+    var r = jsQR(img.data, img.width, img.height, { inversionAttempts:'dontInvert' });
+    if (r && r.data) {
+      var code = r.data.trim(), now = Date.now();
+      if (code !== lastCode || now - lastAt > 3000) { lastCode = code; lastAt = now; checkCode(code); }
+    }
+  }, 300);
+}
+
+renderList();
+</script>
+</body>
+</html>
